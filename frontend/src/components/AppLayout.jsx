@@ -30,6 +30,8 @@ import AssistantWidget from "./assistant/AssistantWidget";
 import AssistantMain from "./assistant/AssistantMain";
 import AssistantSidebar from "./assistant/AssistantSidebar";
 import GroupsSidebar from "./sidebar/GroupsSidebar";
+import MediaSidebar from "./media/MediaSidebar";
+import MediaMain from "./media/MediaMain";
 function getCurrentUser() {
   try {
     const storedUser =
@@ -203,13 +205,13 @@ export default function AppLayout() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isNewChat, setIsNewChat] = useState(false);
-
+  const [mediaChatId, setMediaChatId] = useState(null);
   const [actionError, setActionError] = useState("");
   const { user, setUser } = useAuth();
     const { refreshNavCounts } = useNavCounts();
   const location = useLocation();
   const navigate = useNavigate();
-      const view = location.pathname.startsWith("/app/calls")
+     const view = location.pathname.startsWith("/app/calls")
     ? "calls"
     : location.pathname.startsWith("/app/status")
       ? "status"
@@ -217,7 +219,9 @@ export default function AppLayout() {
         ? "groups"
         : location.pathname.startsWith("/app/assistant")
           ? "assistant"
-          : "chats";
+          : location.pathname.startsWith("/app/media")
+            ? "media"
+            : "chats";
   // Phone: one screen at a time. The open chat lives in the address (/app/chat/<id>),
   // so the phone's Back button / swipe-back returns to the chat list.
   const isMobile = useIsMobile();
@@ -225,7 +229,8 @@ export default function AppLayout() {
     matchPath("/app/chat/:chatId", location.pathname)?.params.chatId || null;
   const showChatOnMobile = isMobile && view === "chats" && Boolean(chatRouteId);
     // Phone: the right-hand side is shown for an open chat, and for the assistant page.
-  const showMainOnMobile = showChatOnMobile || (isMobile && view === "assistant");
+    const showMainOnMobile =
+    showChatOnMobile || (isMobile && (view === "assistant" || view === "media"));
 
   // Which chat is really open right now (phone: from the address, computer: from the click).
   const openChatId = isMobile
@@ -1094,6 +1099,8 @@ const getUserAvatar = (userId) =>
             />
           ) : view === "assistant" ? (
             <AssistantSidebar />
+          ) : view === "media" ? (
+            <MediaSidebar chats={chats} selectedId={mediaChatId} onSelect={setMediaChatId} />
           ) : 
           (
           <Sidebar
@@ -1176,7 +1183,14 @@ const getUserAvatar = (userId) =>
             <StatusMain />
           ): view === "assistant" ? (
             <AssistantMain onBack={() => navigate("/app")} />
-          )  : (
+          )  : view === "media" ? (
+            <MediaMain
+              chat={chats.find((item) => item.id === mediaChatId) || null}
+              showBack={isMobile}
+              onBack={() => navigate("/app")}
+            />
+          )  :
+          (
           <ChatWindow
              chat={view === "groups" && selectedChat?.type !== "group" ? null : selectedChat}
             chats={chats}
@@ -1192,7 +1206,7 @@ const getUserAvatar = (userId) =>
                                     typingText={selectedChat ? typingTexts[selectedChat.id] : undefined}
           />
            )}
-          {view !== "calls" && view !== "status" && <AssistantWidget />}
+                    {view !== "calls" && view !== "status" && view !== "media" && <AssistantWidget />}
         </main>
 
       </div>

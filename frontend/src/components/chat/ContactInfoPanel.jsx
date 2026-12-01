@@ -15,7 +15,7 @@ import {
 import api from "../../../lib/api";
 import PresenceStatus from "./PresenceStatus";
 import ContactStarredList from "./ContactStarredList";
-
+import SharedMediaPanel from "./SharedMediaPanel";
 const DISAPPEARING_LABELS = { 86400: "24 hours", 604800: "7 days", 7776000: "90 days" };
 
 function ActionButton({ icon: Icon, label, disabled, onClick }) {
@@ -65,7 +65,7 @@ export default function ContactInfoPanel({   chat,
   }, [chat.id]);
 
     const [summary, setSummary] = useState(null);
-  const [view, setView] = useState("info"); // "info" | "starred"
+  const [view, setView] = useState("info"); // "info" | "starred | "media""
   const [starredItems, setStarredItems] = useState(null);
 
   useEffect(() => {
@@ -102,6 +102,10 @@ export default function ContactInfoPanel({   chat,
   const name = contact?.name || chat.name;
   const avatar = contact ? contact.avatar : chat.avatar;
   const about = contact ? contact.about : chat.about;
+
+    if (view === "media") {
+    return <SharedMediaPanel chat={chat} onBack={() => setView("info")} />;
+  }
 
   if (view === "starred") {
     return (
@@ -177,7 +181,11 @@ export default function ContactInfoPanel({   chat,
 
                 {/* Media, links, docs and starred */}
         <section className="border-t border-[color:var(--wa-border)] py-1">
-          <div className="flex items-center gap-4 px-6 py-3">
+                   <button
+            type="button"
+            onClick={() => setView("media")}
+            className="flex w-full items-center gap-4 px-6 py-3 text-left hover:bg-[var(--wa-hover)]"
+          >
             <ImageIcon size={20} className="text-[color:var(--wa-icon)]" />
             <div className="min-w-0 flex-1">
               <p className="text-[16px]">Media, links and docs</p>
@@ -192,7 +200,8 @@ export default function ContactInfoPanel({   chat,
                 {summary.media + summary.links + summary.docs}
               </span>
             )}
-          </div>
+            <ChevronRight size={18} className="text-[color:var(--wa-icon)]" />
+          </button>
 
           <button
             type="button"

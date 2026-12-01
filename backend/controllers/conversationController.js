@@ -1196,3 +1196,104 @@ export async function getSharedSummary(req, res) {
     return res.status(500).json({ success: false, message: "Unable to load shared items." });
   }
 }
+const MEDIA_RE = /^(image|video)\//;
+const AUDIO_RE = /^audio\//;
+
+function extractLinks(text = "") {
+  const found = text.match(/https?:\/\/[^\s<>"']+/gi) || [];
+  return [...new Set(found.map((url) => url.replace(/[).,;:!?]+$/, "")))];
+}
+
+// GET /api/messages/shared-items?kind=media|docs|links&conversationId=<optional>&before=<messageId>
+// One chat when conversationId is given, otherwise every chat the user is in.
+export async function getSharedItems(req, res) {
+  try {
+    const kind = String(req.query.kind || "media");
+    const { conversationId, before } = req.query;
+    const LIMIT = 60;
+
+    if (!["media", "docs", "links"].includes(kind)) {
+      return res.status(400).json({ success: false, message: "Invalid kind." });
+    }
+    if (before && !mongoose.isValidObjectId(before)) {
+      return res.status(400).json({ success: false, message: "Invalid cursor." });
+    }
+
+    let conversationIds;
+    if (conversationId) {
+      if (!mongoose.isValidObjectId(conversationId)) {
+        return res.status(400).json({ success: false, message: "Invalid conversation ID." });
+      }
+      const conversation = await Conversation.findOne({
+        _id: conversationId,
+        participants: req.user._id,
+      }).select("_id");
+      if (!conversation) {
+        return res.status(404).json({ success: false, message: "Conversation not found." });
+      }
+      conversationIds = [conversation._id];
+    } else {
+      const conversations = await Conversation.find({ participants: req.user._id }).select("_id");
+      conversationIds = conversations.map((c) => c._id);
+    }
+
+    if (conversationIds.length === 0) {
+      return res.status(200).json({ success: true, items: [], nextCursor: null });
+    }
+
+    const filter = {
+      conversation: { $in: conversationIds },
+      deletedFor: { $ne: req.user._id },
+      deletedForEveryone: { $ne: true },
+      expiresAt: notExpired(),
+    };
+    if (before) filter._id = { $lt: before };
+
+    if (kind === "media") {
+      filter.attachments = { $elemMatch: { mimeType: { $regex: "^(image|video)/" } } };
+    } else if (kind === "docs") {
+      filter.attachments = { $elemMatch: { mimeType: { $not: /^(image|video|audio)\// } } };
+    } else {
+      filter.text = { $regex: "https?://", $options: "i" };
+    }
+
+    const messages = await Message.find(filter)
+      .populate("sender", "username name profilePicture")
+      .sort({ _id: -1 })
+      .limit(LIMIT);
+
+    const items = [];
+
+    for (const message of messages) {
+      const m = serializeMessage(message, req.user._id);
+      const base = {
+        messageId: m._id,
+        conversation: m.conversation,
+        createdAt: m.createdAt,
+        sender: m.sender,
+      };
+
+      if (kind === "links") {
+        extractLinks(m.text).forEach((url) =>
+          items.push({ ...base, key: `${m._id}:${url}`, url, text: m.text })
+        );
+      } else {
+        m.attachments.forEach((file) => {
+          const isMedia = MEDIA_RE.test(file.mimeType);
+          const isAudio = AUDIO_RE.test(file.mimeType);
+          const wanted = kind === "media" ? isMedia : !isMedia && !isAudio;
+          if (wanted) items.push({ ...base, key: `${m._id}:${file._id}`, ...file });
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      items,
+      nextCursor: messages.length === LIMIT ? String(messages[messages.length - 1]._id) : null,
+    });
+  } catch (error) {
+    console.error("Shared items error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load shared items." });
+  }
+}

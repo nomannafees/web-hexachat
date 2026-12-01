@@ -9,11 +9,12 @@ import {
   UserPlus,
   UserRound,
   Users,
-  X,
+  X,ChevronRight, Image as ImageIcon
 } from "lucide-react";
 import api from "../../../lib/api";
 import CropModal from "../settings/CropModal";
 import { confirmAction } from "../../../lib/swal";
+import SharedMediaPanel from "./SharedMediaPanel";
 const MAX_NAME_LENGTH = 50;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -59,7 +60,7 @@ export default function GroupInfoPanel({ chat, currentUserId, onClose, onGroupUp
   const [phone, setPhone] = useState("");
   // The last finished search, tagged with the number it was for.
   const [found, setFound] = useState({ query: "", users: [], error: "" });
-
+const [view, setView] = useState("info");
   const members = [...(chat.members || [])].sort((a, b) => {
     if (a.id === me) return -1;
     if (b.id === me) return 1;
@@ -195,6 +196,10 @@ export default function GroupInfoPanel({ chat, currentUserId, onClose, onGroupUp
     run(() => api.patch(`${base}/admins/${member.id}`, { isAdmin: !member.isAdmin }));
   }
 
+    if (view === "media") {
+    return <SharedMediaPanel chat={chat} onBack={() => setView("info")} />;
+  }
+
   const row = "flex w-full items-center gap-3 px-6 py-2.5 text-left";
   const menuButton =
     "block w-full px-4 py-2.5 text-left text-[14.5px] text-[color:var(--wa-text-primary)] hover:bg-[var(--wa-hover)]";
@@ -302,6 +307,19 @@ export default function GroupInfoPanel({ chat, currentUserId, onClose, onGroupUp
 
         <div className="h-2 bg-[var(--wa-border)] opacity-40" />
 
+        <section className="py-1">
+          <button
+            type="button"
+            onClick={() => setView("media")}
+            className={`${row} hover:bg-[var(--wa-hover)]`}
+          >
+            <ImageIcon size={20} className="text-[color:var(--wa-icon)]" />
+            <span className="flex-1 text-[16px]">Media, links and docs</span>
+            <ChevronRight size={18} className="text-[color:var(--wa-icon)]" />
+          </button>
+        </section>
+
+        <div className="h-2 bg-[var(--wa-border)] opacity-40" />
         {/* Members */}
         <section className="py-2">
           <p className="px-6 pb-1 pt-3 text-[14px] text-[color:var(--wa-text-secondary)]">

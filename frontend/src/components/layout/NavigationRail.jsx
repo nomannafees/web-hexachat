@@ -83,7 +83,7 @@ export default function NavigationRail({ profileImage }) {
       </nav>
 
       <div className="flex flex-col items-center gap-1.5">
-        <NavLink to="/media" aria-label="Media" title="Media" className={({ isActive }) => itemClass(isActive)}>
+                <NavLink to="/app/media" aria-label="Media" title="Media" className={({ isActive }) => itemClass(isActive)}>
           <Images size={22} strokeWidth={1.8} />
         </NavLink>
 
