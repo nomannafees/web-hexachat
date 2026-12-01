@@ -12,10 +12,15 @@ export default function VoiceNotePlayer({ audioUrl, senderAvatar, senderName, is
     if (!containerRef.current) return;
 
     // Initialize WaveSurfer instance
+   const accent =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--wa-accent")
+        .trim() || "#6e0d9d";
+
     const ws = WaveSurfer.create({
       container: containerRef.current,
-      waveColor: isMe ? "rgba(0, 168, 132, 0.35)" : "rgba(100, 116, 139, 0.35)",
-      progressColor: isMe ? "#00a884" : "#34b7f1",
+      waveColor: isMe ? `color-mix(in srgb, ${accent} 35%, transparent)` : "rgba(100, 116, 139, 0.35)",
+      progressColor: isMe ? accent : "#34b7f1",
       cursorWidth: 0,
       barWidth: 3,
       barGap: 2,

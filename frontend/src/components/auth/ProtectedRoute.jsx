@@ -7,8 +7,8 @@ export default function ProtectedRoute() {
 
   if (authLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#f7f5f3]">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#d9fdd3] border-t-[#25d366]" />
+            <div className="flex h-screen items-center justify-center bg-[var(--wa-app-bg)]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--wa-chip-active-bg)] border-t-[var(--wa-accent)]" />
       </div>
     );
   }

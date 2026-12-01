@@ -181,7 +181,7 @@ useEffect(() => {
     {
       label: "New sticker",
       icon: Sticker,
-      color: "#00a884",
+      color: "var(--wa-accent)",
       action: "sticker",
     },
   ];
@@ -224,7 +224,7 @@ useEffect(() => {
       waveColor:
         getComputedStyle(document.documentElement)
           .getPropertyValue("--wa-wave")
-          .trim() || "#00a884",
+          .trim() || "6e0d9d",
       cursorWidth: 0,
       barWidth: 3,
       barGap: 2,

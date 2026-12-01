@@ -86,6 +86,47 @@
   --c-drawer: #c93a6c; --c-on-drawer: #ffffff;
 }
 
+[data-theme="hexalogicx"] {
+  color-scheme: light;
+
+  /* Brand values from edu.hexalogicx.com */
+  --hx-primary: #6e0d9d;
+  --hx-primary-dark: #4c1864;
+  --hx-deep: #3f189a;
+  --c-hero-from: #4c1864;
+  --c-hero-to: #3f189a;
+
+  --c-brand: var(--hx-primary);  --c-brand-hover: var(--hx-primary-dark);  --c-on-brand: #ffffff;
+  --c-app: #ecf0f3;
+  --c-surface: #ffffff;
+  --c-surface-alt: color-mix(in srgb, var(--hx-primary) 6%, #ffffff);
+  --c-rail: color-mix(in srgb, var(--hx-deep) 5%, #ffffff);
+  --c-search: color-mix(in srgb, var(--hx-primary) 6%, #ffffff);
+  --c-hover: color-mix(in srgb, var(--hx-primary) 4%, #ffffff);
+  --c-selected: color-mix(in srgb, var(--hx-primary) 10%, #ffffff);
+  --c-border: color-mix(in srgb, var(--hx-primary) 12%, #ffffff);
+  --c-border-strong: color-mix(in srgb, var(--hx-primary) 22%, #ffffff);
+  --c-text: color-mix(in srgb, var(--hx-deep) 90%, #000000);
+  --c-text-strong: color-mix(in srgb, var(--hx-deep) 75%, #ffffff);
+  --c-text-soft: color-mix(in srgb, var(--hx-deep) 55%, #ffffff);
+  --c-icon: color-mix(in srgb, var(--hx-deep) 65%, #ffffff);
+  --c-tint: color-mix(in srgb, var(--hx-primary) 16%, #ffffff);
+  --c-tint-border: color-mix(in srgb, var(--hx-primary) 40%, #ffffff);
+  --c-tint-text: var(--hx-deep);
+  --c-chat: color-mix(in srgb, var(--hx-primary) 6%, #ffffff);
+  --c-ink: color-mix(in srgb, var(--hx-deep) 7%, transparent);
+  --c-bubble-out: color-mix(in srgb, var(--hx-primary) 20%, #ffffff);
+  --c-bubble-in: #ffffff;
+  --c-shade: color-mix(in srgb, var(--hx-deep) 6%, transparent);
+  --c-shadow: color-mix(in srgb, var(--hx-deep) 18%, transparent);
+  --c-quote-mine: var(--hx-primary-dark);
+  --c-danger: #c62828;
+  --c-scroll: color-mix(in srgb, var(--hx-primary) 25%, #ffffff);
+  --c-overlay: color-mix(in srgb, var(--hx-deep) 55%, transparent);
+  --c-tick: #3a9bdc;
+  --c-drawer: var(--hx-deep);  --c-on-drawer: #ffffff;
+}
+
 /* ---------------------------- LAYER 2 ---------------------------- */
 /* Applies to <html> AND to any element carrying data-theme (used by the
    live previews in the theme picker), so each scope re-derives itself. */
@@ -172,7 +213,7 @@
   --wa-chat-title: var(--c-text);
   --wa-chat-subtitle: var(--c-text-soft);
   --wa-row-flash: color-mix(in srgb, var(--c-brand) 25%, transparent);
-  --wa-row-selected: color-mix(in srgb, #1daa61 28%, transparent);
+    --wa-row-selected: color-mix(in srgb, var(--c-brand) 28%, transparent);
   /* Bubbles */
   --wa-bubble-out-bg: var(--c-bubble-out);
   --wa-bubble-in-bg: var(--c-bubble-in);
@@ -222,8 +263,8 @@
   --wa-auth-page-bg: var(--c-app);
   --wa-auth-card-bg: var(--c-surface);
   --wa-auth-card-border: var(--c-border);
-  --wa-auth-hero-from: color-mix(in srgb, var(--c-brand) 40%, #03120c);
-  --wa-auth-hero-to: color-mix(in srgb, var(--c-brand) 80%, #03120c);
+    --wa-auth-hero-from: var(--c-hero-from, color-mix(in srgb, var(--c-brand) 40%, #03120c));
+  --wa-auth-hero-to: var(--c-hero-to, color-mix(in srgb, var(--c-brand) 80%, #03120c));
   --wa-auth-hero-fg: #ffffff;
   --wa-auth-hero-fg-soft: rgba(255, 255, 255, 0.78);
   --wa-auth-hero-glass: rgba(255, 255, 255, 0.12);
