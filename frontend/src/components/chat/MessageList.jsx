@@ -126,7 +126,7 @@ export default function MessageList({
       style={{ overflowAnchor: "none" }}
       className="whatsapp-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
     >
-      <div className="flex min-h-full flex-col justify-end px-[4%] py-4 sm:px-[7%]">
+         <div className="flex min-h-full flex-col justify-end px-3 py-4 sm:px-6">
      
              {/* Zero-height overlay, so showing it never pushes the messages down. */}
         {(isLoadingOlder || olderFailed) && (

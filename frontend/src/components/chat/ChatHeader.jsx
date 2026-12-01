@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Ban, MoreVertical, Phone, Search, ShieldCheck, Video,Eraser, Timer } from "lucide-react";
+import { ArrowLeft, Ban, MoreVertical, Phone, Search, ShieldCheck, Video,Eraser, Timer, Sparkles } from "lucide-react";
 import PresenceStatus from "./PresenceStatus";
-
+import { TOGGLE_ASSISTANT_EVENT } from "../assistant/assistantEvents";
 const initialsOf = (name = "") =>
   name
     .replace(/[^\p{L}\p{N}\s]/gu, "")
@@ -41,6 +41,7 @@ export default function ChatHeader({
 
   const isPrivate = chat.type === "personal" && Boolean(chat.userId);
   const callsBlocked = chat.blockedByMe || chat.blockedByOther;
+    const openAssistant = () => window.dispatchEvent(new Event(TOGGLE_ASSISTANT_EVENT));
   // Don't tell a blocked person anything extra: no presence for either side of a block.
   const showPresence = isPrivate && !callsBlocked;
 
@@ -139,6 +140,15 @@ export default function ChatHeader({
         >
           <Search size={21} strokeWidth={2.2} />
         </button>
+                <button
+          type="button"
+          aria-label="Ask HexaBot"
+          title="Ask HexaBot"
+          onClick={openAssistant}
+          className={`${iconBtn} hidden sm:grid`}
+        >
+          <Sparkles size={21} strokeWidth={2.1} />
+        </button>
                <div className="relative">
           <button
             type="button"
@@ -177,6 +187,19 @@ export default function ChatHeader({
                 >
                   <Search size={18} className="text-[color:var(--wa-menu-icon)]" />
                   Search
+                </button>
+
+                                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${menuItem} sm:hidden`}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openAssistant();
+                  }}
+                >
+                  <Sparkles size={18} className="text-[color:var(--wa-menu-icon)]" />
+                  Ask HexaBot
                 </button>
 
                 <button

@@ -21,9 +21,7 @@ export default function AssistantSidebar() {
 
       <div className="px-2.5">
         <div className="flex h-[72px] items-center gap-3.5 rounded-xl bg-[var(--wa-row-active)] px-3">
-          <span className="grid size-[49px] shrink-0 place-items-center rounded-full bg-[var(--wa-chip-active-bg)]">
-            <AssistantIcon size={30} />
-          </span>
+          <AssistantIcon size={44} />
           <div className="min-w-0">
             <p className="truncate text-[17px] leading-[21px]">HexaBot</p>
             <p className="truncate text-[14px] text-[color:var(--wa-text-secondary)]">AI assistant</p>

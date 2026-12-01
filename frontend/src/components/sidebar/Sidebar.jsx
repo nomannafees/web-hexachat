@@ -13,7 +13,8 @@ import NewGroupView from "./NewGroupView";
 import ChatRequestsView from "../chatRequests/ChatRequestsView";
 import BlockedContactsView from "../chatRequests/BlockedContactsView";
 import RequestsRow from "../chatRequests/RequestsRow";
-
+import { Link } from "react-router-dom";
+import AssistantIcon from "../assistant/AssistantIcon";
 /* Phone: full width. Tablet: 380. Laptop: 410. Wide screens: ~30% (410–480). */
 const ASIDE =
   "relative flex h-full w-full min-w-0 flex-col border-r border-[color:var(--wa-border)] bg-[var(--wa-sidebar-bg)] sm:w-[380px] lg:w-[410px] xl:w-[30%] xl:min-w-[410px] xl:max-w-[480px]";
@@ -143,15 +144,26 @@ export default function Sidebar({
         <ChatList chats={filteredChats} selectedChatId={selectedChatId} onSelectChat={onSelectChat} />
       </div>
 
-      {/* Mobile-only: floating new chat button + bottom tabs */}
-      <button
-        type="button"
-        aria-label="New chat"
-        onClick={onNewChat}
-        className="absolute bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-10 grid size-14 place-items-center rounded-2xl bg-[var(--wa-fab-bg)] text-[color:var(--wa-fab-fg)] shadow-lg transition active:scale-95 sm:hidden"
-      >
-        <NewChatIcon size={24} />
-      </button>
+           {/* Mobile-only: assistant button above the new chat button, then bottom tabs */}
+      <div className="absolute bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-10 flex flex-col items-center gap-3 sm:hidden">
+                <Link
+          to="/app/assistant"
+          aria-label="Ask HexaBot"
+          className="grid place-items-center transition active:scale-90"
+          style={{ filter: "drop-shadow(0 6px 12px rgba(139,92,246,0.45))" }}
+        >
+          <AssistantIcon size={52} animated />
+        </Link>
+
+        <button
+          type="button"
+          aria-label="New chat"
+          onClick={onNewChat}
+          className="grid size-14 place-items-center place-items-center rounded-2xl bg-[var(--wa-fab-bg)] text-[color:var(--wa-fab-fg)] shadow-lg transition active:scale-95"
+        >
+          <NewChatIcon size={24} />
+        </button>
+      </div>
       <MobileBottomNav />
     </aside>
   );

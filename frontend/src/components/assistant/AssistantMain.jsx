@@ -3,7 +3,7 @@ import { ArrowLeft, SendHorizontal, Square, Trash2 } from "lucide-react";
 import useAssistant from "./useAssistant";
 import AssistantIcon from "./AssistantIcon";
 import MobileBottomNav from "../sidebar/MobileBottomNav";
-
+import AssistantLogo from "./AssistantLogo";
 const SUGGESTIONS = [
   "How do chat requests work?",
   "Help me write a polite message",
@@ -60,9 +60,7 @@ export default function AssistantMain({ onBack }) {
           </button>
         )}
 
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wa-chip-active-bg)]">
-          <AssistantIcon size={24} />
-        </span>
+        <AssistantIcon size={38} />
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] leading-tight text-[color:var(--wa-text-primary)]">HexaBot</p>
@@ -92,10 +90,8 @@ export default function AssistantMain({ onBack }) {
       >
         {messages.length === 0 && (
           <div className="m-auto flex max-w-[360px] flex-col items-center text-center">
-            <span className="mb-4 grid size-16 place-items-center rounded-full bg-[var(--wa-chip-active-bg)]">
-              <AssistantIcon size={38} />
-            </span>
-            <p className="text-[20px] font-semibold text-[color:var(--wa-text-primary)]">Hi, I&apos;m HexaBot</p>
+           <div className="mb-4"><AssistantLogo size={84} /></div>
+            <p className="text-[20px] font-semibold text-[color:var(--wa-text-primary)]">Hi, I&apos;m HexaBot, how can I help you Today?</p>
             <p className="mt-1 text-[14px] leading-5 text-[color:var(--wa-text-secondary)]">
               Your AI assistant. Ask me anything, or try one of these:
             </p>

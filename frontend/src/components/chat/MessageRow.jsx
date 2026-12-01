@@ -69,7 +69,7 @@ function handleContextMenu(event) {
       onTouchEnd={cancelPress}
       onTouchMove={cancelPress}
       onTouchCancel={cancelPress}
-      className={`group -mx-[4.3478%] px-[4.3478%] transition-colors duration-300 sm:-mx-[8.1395%] sm:px-[8.1395%] ${
+           className={`group -mx-3 px-3 transition-colors duration-300 sm:-mx-6 sm:px-6 ${
         selecting ? "cursor-pointer select-none" : ""
       } ${
         selected ? "bg-[var(--wa-row-selected)]" : highlighted ? "bg-[var(--wa-row-flash)]" : ""

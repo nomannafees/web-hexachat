@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SendHorizontal, Square, Trash2, X, Sparkles } from "lucide-react";
 import AssistantIcon from "./AssistantIcon";
 import useAssistant from "./useAssistant";
-
+import { TOGGLE_ASSISTANT_EVENT } from "./assistantEvents";
 const SUGGESTIONS = [
   "How do chat requests work?",
   "Help me write a polite message",
@@ -18,7 +18,12 @@ export default function AssistantWidget() {
 
   const listRef = useRef(null);
   const inputRef = useRef(null);
-
+  // The chat header's sparkle button toggles the panel.
+  useEffect(() => {
+    const toggle = () => setOpen((value) => !value);
+    window.addEventListener(TOGGLE_ASSISTANT_EVENT, toggle);
+    return () => window.removeEventListener(TOGGLE_ASSISTANT_EVENT, toggle);
+  }, []);
   // Keep the newest text in view.
   useEffect(() => {
     const list = listRef.current;
@@ -53,13 +58,11 @@ export default function AssistantWidget() {
         <section
           role="dialog"
           aria-label="HexaBot assistant"
-          className="wa-shadow-modal absolute z-30 flex flex-col overflow-hidden bg-[var(--wa-menu-bg)] max-sm:inset-0 sm:bottom-[152px] sm:right-5 sm:h-[min(540px,calc(100%_-_172px))] sm:w-[380px] sm:rounded-2xl sm:border sm:border-[color:var(--wa-border)]"
+          className="wa-shadow-modal absolute z-30 flex flex-col overflow-hidden bg-[var(--wa-menu-bg)] max-sm:inset-0 sm:right-5 sm:top-[76px] sm:h-[min(540px,calc(100%_-_160px))] sm:w-[380px] sm:rounded-2xl sm:border sm:border-[color:var(--wa-border)]"
         >
           {/* Header */}
           <header className="flex items-center gap-3 bg-[var(--wa-drawer-header-bg)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-[color:var(--wa-drawer-header-fg)]">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-white">
-  <AssistantIcon size={22} />
-</span>
+          <AssistantIcon size={36} />
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-semibold leading-tight">HexaBot</p>
               <p className="text-[12px] opacity-80">
@@ -95,9 +98,7 @@ export default function AssistantWidget() {
           >
             {messages.length === 0 && (
               <div className="m-auto flex max-w-[280px] flex-col items-center text-center">
-                <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-[var(--wa-chip-active-bg)] text-[color:var(--wa-accent)]">
-                  <AssistantIcon size={32} />
-                </span>
+                <span className="mb-3"><AssistantIcon size={60} animated /></span>
                 <p className="text-[16px] font-semibold text-[color:var(--wa-text-primary)]">
                   Hi, I&apos;m HexaBot
                 </p>
@@ -202,18 +203,8 @@ export default function AssistantWidget() {
         </section>
       )}
 
-      {/* The round bubble. On phones it hides while the panel is open. */}
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={open ? "Close assistant" : "Open HexaBot assistant"}
-        aria-expanded={open}
-        className={`wa-shadow-float absolute right-5 z-30 grid h-14 w-14 place-items-center rounded-full border border-[color:var(--wa-border)] bg-[var(--wa-menu-bg)] text-[color:var(--wa-text-primary)] transition hover:bg-[var(--wa-hover)] active:scale-95 bottom-[84px] max-sm:bottom-[calc(84px_+_env(safe-area-inset-bottom))] ${
-          open ? "max-sm:hidden" : ""
-        }`}
-      >
-        {open ? <X size={24} /> : <Sparkles size={24} />}
-      </button>
+     
+
     </>
   );
 }

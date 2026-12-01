@@ -1206,7 +1206,7 @@ const getUserAvatar = (userId) =>
                                     typingText={selectedChat ? typingTexts[selectedChat.id] : undefined}
           />
            )}
-                    {view !== "calls" && view !== "status" && view !== "media" && <AssistantWidget />}
+                            {(view === "chats" || view === "groups") && <AssistantWidget />}
         </main>
 
       </div>

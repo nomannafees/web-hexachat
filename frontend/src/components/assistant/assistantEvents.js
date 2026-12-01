@@ -1,0 +1,1 @@
+export const TOGGLE_ASSISTANT_EVENT = "hexabot:toggle-assistant";
