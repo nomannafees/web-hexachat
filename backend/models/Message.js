@@ -141,7 +141,7 @@ call: {
       type: Date,
       default: null,
     },
-
+    expiresAt: { type: Date, default: null },
     reactions: {
       type: [
         {
@@ -211,6 +211,7 @@ messageSchema.index({
   createdAt: -1,
 });
 
+messageSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 // Reuse the existing model if it has already been registered.
 const Message =
   mongoose.models.Message ||

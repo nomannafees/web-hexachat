@@ -20,6 +20,7 @@ function apply(id) {
   if (typeof document === "undefined") return;
 
   document.documentElement.setAttribute("data-theme", id);
+    document.documentElement.style.colorScheme = isDarkTheme(id) ? "dark" : "light";
 
   const bar = THEMES.find((theme) => theme.id === id)?.bar;
   if (bar) {

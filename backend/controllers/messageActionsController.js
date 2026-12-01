@@ -9,6 +9,7 @@ import { REPLY_POPULATE, serializeMessage } from "../utils/serializeMessage.js";
 import { hasOnlineRecipient } from "../utils/messageDelivery.js";
 import { getBlockedMessage } from "../utils/blocks.js";
 import { notifyNewMessage } from "../utils/push.js";
+import { expiryFor, DISAPPEARING_OPTIONS } from "../utils/disappearing.js";
 const uploadDirectory = path.resolve("uploads/attachments");
 
 // Keep in sync with DELETE_FOR_EVERYONE_WINDOW_MS in ChatWindow.jsx.
@@ -435,6 +436,7 @@ export async function forwardMessage(req, res) {
 
       try {
         const doc = new Message({
+          expiresAt: expiryFor(target),
           conversation: target._id,
           sender: req.user._id,
           text: original.text,
@@ -483,5 +485,82 @@ export async function forwardMessage(req, res) {
   } catch (error) {
     console.error("Forward message error:", error);
     return fail(res, 500, "Unable to forward this message.");
+  }
+}
+
+// POST /api/conversations/:conversationId/clear  (hides every message for this user only)
+export async function clearConversation(req, res) {
+  try {
+    const { conversationId } = req.params;
+
+    if (!mongoose.isValidObjectId(conversationId)) {
+      return fail(res, 400, "Invalid conversation ID.");
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      participants: req.user._id,
+    });
+    if (!conversation) return fail(res, 404, "Conversation not found.");
+
+    await Message.updateMany(
+      { conversation: conversation._id, deletedFor: { $ne: req.user._id } },
+      { $addToSet: { deletedFor: req.user._id, readBy: req.user._id } }
+    );
+
+    return res.status(200).json({ success: true, conversationId: String(conversation._id) });
+  } catch (error) {
+    console.error("Clear chat error:", error);
+    return fail(res, 500, "Unable to clear this chat.");
+  }
+}
+
+// PATCH /api/conversations/:conversationId/disappearing   Body: { seconds }
+export async function setDisappearing(req, res) {
+  try {
+    const { conversationId } = req.params;
+    const seconds = Number(req.body?.seconds);
+
+    if (!mongoose.isValidObjectId(conversationId)) return fail(res, 400, "Invalid conversation ID.");
+    if (!DISAPPEARING_OPTIONS.includes(seconds)) return fail(res, 400, "Invalid duration.");
+
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      participants: req.user._id,
+    });
+    if (!conversation) return fail(res, 404, "Conversation not found.");
+
+    conversation.disappearingSeconds = seconds;
+
+    const who = req.user.name?.trim() || req.user.username || "Someone";
+    const label = { 60: "1 minute", 86400: "24 hours", 604800: "7 days", 7776000: "90 days" }[seconds];
+    const text = seconds
+      ? `${who} turned on disappearing messages. New messages will disappear after ${label}.`
+      : `${who} turned off disappearing messages.`;
+
+    const notice = await Message.create({
+      conversation: conversation._id,
+      sender: req.user._id,
+      type: "system",
+      text,
+      status: "read",
+      readBy: conversation.participants,
+    });
+
+    conversation.lastMessage = notice._id;
+    await conversation.save();
+
+    const populated = await Message.findById(notice._id).populate("sender", "username name profilePicture");
+
+    emitToParticipants(req, conversation, "message:new", serializeMessage(populated));
+    emitToParticipants(req, conversation, "conversation:disappearing", {
+      conversationId: String(conversation._id),
+      seconds,
+    });
+
+    return res.status(200).json({ success: true, seconds });
+  } catch (error) {
+    console.error("Disappearing messages error:", error);
+    return fail(res, 500, "Unable to update this setting.");
   }
 }

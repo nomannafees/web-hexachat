@@ -45,6 +45,7 @@ export function formatMessage(message, currentUserId) {
     senderName: message.sender?.name?.trim() || message.sender?.username || "",
     senderAvatar: message.sender?.avatar || message.sender?.profilePicture || null,
     createdAt: message.createdAt,
+    expiresAt: message.expiresAt || null,
     status: message.status || (message.read ? "read" : message.delivered ? "delivered" : "sent"),
     forwarded: Boolean(message.forwarded),
         isEdited: Boolean(message.editedAt),

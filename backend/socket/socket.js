@@ -15,6 +15,7 @@ import { hasOnlineRecipient } from "../utils/messageDelivery.js";
 import { getBlockedMessage } from "../utils/blocks.js";
 import { notifyNewMessage } from "../utils/push.js";
 import { createSocketLimiter } from "../utils/socketRateLimit.js";
+import { expiryFor } from "../utils/disappearing.js";
 // userId -> Set of socket IDs (a user can have several tabs/devices open)
 const onlineUsers = new Map();
 
@@ -352,6 +353,7 @@ export default function initializeSocket(io) {
         );
 
         const message = await Message.create({
+          expiresAt: expiryFor(conversation),
           conversation: conversation._id,
           sender: userId,
           text: trimmedText,

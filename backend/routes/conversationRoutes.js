@@ -11,7 +11,7 @@ import {
   searchUsersByPhone,
   markConversationRead,
   searchMessages,
-  getUnreadSummary,
+  getUnreadSummary, getContactInfo, getSharedSummary,
 } from "../controllers/conversationController.js";
 
 import {
@@ -27,14 +27,13 @@ import upload from "../middleware/uploadMiddleware.js";
 import moveSmallImagesToDb from "../middleware/moveSmallImagesToDb.js";
 import { searchLimiter, messageLimiter } from "../middleware/rateLimiters.js";
 import {
-   reactToMessage, toggleStarMessage, deleteMessage, forwardMessage, editMessage,
+   reactToMessage, toggleStarMessage, clearConversation, deleteMessage, forwardMessage, editMessage, setDisappearing,
 } from "../controllers/messageActionsController.js";
 
 import {
   uploadMessage,
   downloadAttachment,
 } from "../controllers/conversationController.js";
-
 
 const router = express.Router();
 
@@ -56,7 +55,8 @@ router.get(
 );
 
 router.get("/search-users", searchLimiter, searchUsersByPhone);
-
+router.get("/:conversationId/contact", getContactInfo);
+router.get("/:conversationId/shared", getSharedSummary);
 router.get("/unread-summary", getUnreadSummary);
 
 router.post("/", createConversation);
@@ -82,5 +82,6 @@ router.post("/:conversationId/messages/:messageId/star", toggleStarMessage);
 router.post("/:conversationId/messages/:messageId/forward", forwardMessage);
 router.patch("/:conversationId/messages/:messageId", editMessage);
 router.delete("/:conversationId/messages/:messageId", deleteMessage);
-
+router.post("/:conversationId/clear", clearConversation);
+router.patch("/:conversationId/disappearing", setDisappearing);
 export default router;

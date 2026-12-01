@@ -188,6 +188,7 @@ function formatConversation(conversation, currentUserId) {
     // Block state with the other person (private chats only).
     blockedByMe: isGroup ? false : Boolean(conversation.blockedByMe),
     blockedByOther: isGroup ? false : Boolean(conversation.blockedByOther),
+        disappearingSeconds: Number(conversation.disappearingSeconds || 0),
     favorite: false,
         sent:
       senderId && lastMessage?.type !== "system"
@@ -641,9 +642,15 @@ const getUserAvatar = (userId) =>
       );
     }
 
+    const handleDisappearing = ({ conversationId, seconds }) =>
+      setChats((prev) =>
+        prev.map((c) => (c.id === String(conversationId) ? { ...c, disappearingSeconds: seconds } : c))
+      );
+
     socket.on("message:new", handleNewMessage);
     socket.on("message:deleted", handleDeleted);
-        socket.on("message:edited", handleEdited);
+    socket.on("message:edited", handleEdited);
+    socket.on("conversation:disappearing", handleDisappearing);
 
     if (!socket.connected) {
       socket.connect();
@@ -652,11 +659,10 @@ const getUserAvatar = (userId) =>
     return () => {
       socket.off("message:new", handleNewMessage);
       socket.off("message:deleted", handleDeleted);
-            socket.off("message:edited", handleEdited);
+      socket.off("message:edited", handleEdited);
+      socket.off("conversation:disappearing", handleDisappearing);
     };
    }, [openChatId, view, playMessage]);
-
-
     // Live profile updates (name, username, about, photo) from other users,
   // and from my own other tabs/devices.
   useEffect(() => {
@@ -1011,6 +1017,11 @@ const getUserAvatar = (userId) =>
     );
   };
 
+    const handleChatCleared = (chatId) =>
+    setChats((prev) =>
+      prev.map((c) => (c.id === chatId ? { ...c, message: "", unread: 0, sent: false } : c))
+    );
+
   const handleMessageStatusChange = useCallback(
     (conversationId, status, messageIds = []) => {
       const changedMessageIds = new Set(messageIds.map(String));
@@ -1169,6 +1180,7 @@ const getUserAvatar = (userId) =>
           <ChatWindow
              chat={view === "groups" && selectedChat?.type !== "group" ? null : selectedChat}
             chats={chats}
+            onChatCleared={handleChatCleared}
             onConversationRead={handleConversationRead}
             onBack={handleBack}
             onMessageSent={handleMessageSent} // <-- Add this prop here

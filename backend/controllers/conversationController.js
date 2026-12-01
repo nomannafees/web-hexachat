@@ -10,6 +10,7 @@ import { notifyNewMessage } from "../utils/push.js";
 import fs from "fs";
 import path from "path";
 import { isGridKey, streamFile, hasFile, discardUpload } from "../utils/gridStore.js";
+import { expiryFor, notExpired } from "../utils/disappearing.js";
 
 // POST /api/conversations
 export async function createConversation(req, res) {
@@ -234,6 +235,7 @@ export async function searchMessages(req, res) {
       conversation: conversation._id,
       deletedFor: { $ne: req.user._id },
       deletedForEveryone: { $ne: true },
+      expiresAt: notExpired(),
       type: { $ne: "system" },
       // Escaped, so symbols like ( or * are searched as plain text.
       text: { $regex: escapeRegExp(query), $options: "i" },
@@ -397,6 +399,7 @@ export async function getConversations(req, res) {
           conversation: conversation._id,
           sender: { $ne: currentUserId },
           readBy: { $ne: currentUserId },
+          expiresAt: notExpired(),
         });
 
         let blockFlags = { blockedByMe: false, blockedByOther: false };
@@ -409,8 +412,14 @@ export async function getConversations(req, res) {
           blockFlags = blockStates.get(String(other?._id)) || blockFlags;
         }
 
+                const data = conversation.toObject();
+        const previewCleared = (data.lastMessage?.deletedFor || []).some(
+          (id) => String(id) === String(currentUserId)
+        );
+
         return {
-          ...conversation.toObject(),
+          ...data,
+          lastMessage: previewCleared ? null : data.lastMessage,
           unreadCount,
           ...blockFlags,
         };
@@ -558,7 +567,11 @@ export async function getMessages(req, res) {
       100
     );
 
-     const filter = { conversation: conversation._id, deletedFor: { $ne: req.user._id } };
+     const filter = {
+       conversation: conversation._id,
+       deletedFor: { $ne: req.user._id },
+       expiresAt: notExpired(),
+     };
 
          // ?around=<messageId>: a window of messages centred on that message.
     // Used to open an old search result without loading the whole history.
@@ -694,6 +707,7 @@ export async function getStarredMessages(req, res) {
       starredBy: req.user._id,
       deletedFor: { $ne: req.user._id },
       deletedForEveryone: { $ne: true },
+      expiresAt: notExpired(),
     })
       .populate("sender", "username name profilePicture")
       .populate(REPLY_POPULATE)
@@ -764,6 +778,7 @@ export async function sendMessage(req, res) {
     }
 
     const message = await Message.create({
+      expiresAt: expiryFor(conversation),
       conversation: conversation._id,
       sender: req.user._id,
       text: text.trim(),
@@ -901,6 +916,7 @@ export async function uploadMessage(req, res) {
 
     const io = req.app.get("io");
     const message = new Message({
+      expiresAt: expiryFor(conversation),
       conversation: conversation._id,
       sender: req.user._id,
       text,
@@ -1064,5 +1080,119 @@ export async function downloadAttachment(req, res) {
       success: false,
       message: "Unable to download attachment.",
     });
+  }
+}
+
+// GET /api/conversations/:conversationId/contact
+// Profile of the other person in a private chat.
+export async function getContactInfo(req, res) {
+  try {
+    const { conversationId } = req.params;
+
+    if (!mongoose.isValidObjectId(conversationId)) {
+      return res.status(400).json({ success: false, message: "Invalid conversation ID." });
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      type: "private",
+      participants: req.user._id,
+    });
+
+    if (!conversation) {
+      return res.status(404).json({ success: false, message: "Conversation not found." });
+    }
+
+    const otherId = conversation.participants.find(
+      (id) => String(id) !== String(req.user._id)
+    );
+
+    const user = await User.findById(otherId).select("name phone about profilePicture");
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found." });
+    }
+
+    // Like WhatsApp: someone who blocked you doesn't share their about text or photo.
+    const flags = (await getBlockStates(req.user._id, [otherId])).get(String(otherId)) || {};
+
+    return res.status(200).json({
+      success: true,
+      contact: {
+        id: String(user._id),
+        name: user.name || "",
+        phone: user.phone,
+        about: flags.blockedByOther ? "" : user.about || "",
+        avatar: flags.blockedByOther ? "" : user.profilePicture || "",
+      },
+    });
+  } catch (error) {
+    console.error("Get contact info error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load contact info." });
+  }
+}
+
+// GET /api/conversations/:conversationId/shared
+// Counts of media, links, docs and starred messages in one chat.
+export async function getSharedSummary(req, res) {
+  try {
+    const { conversationId } = req.params;
+
+    if (!mongoose.isValidObjectId(conversationId)) {
+      return res.status(400).json({ success: false, message: "Invalid conversation ID." });
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      participants: req.user._id,
+    }).select("_id");
+
+    if (!conversation) {
+      return res.status(404).json({ success: false, message: "Conversation not found." });
+    }
+
+    const base = {
+      conversation: conversation._id,
+      deletedFor: { $ne: req.user._id },
+      deletedForEveryone: { $ne: true },
+    };
+
+    const [files, links, starred] = await Promise.all([
+      // One row per attachment, grouped into media / audio / docs.
+      Message.aggregate([
+        { $match: { ...base, "attachments.0": { $exists: true } } },
+        { $unwind: "$attachments" },
+        {
+          $group: {
+            _id: {
+              $cond: [
+                { $regexMatch: { input: "$attachments.mimeType", regex: "^(image|video)/" } },
+                "media",
+                {
+                  $cond: [
+                    { $regexMatch: { input: "$attachments.mimeType", regex: "^audio/" } },
+                    "audio",
+                    "docs",
+                  ],
+                },
+              ],
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Message.countDocuments({ ...base, text: { $regex: "https?://", $options: "i" } }),
+      Message.countDocuments({ ...base, starredBy: req.user._id }),
+    ]);
+
+    const countOf = (key) => files.find((file) => file._id === key)?.count || 0;
+
+    return res.status(200).json({
+      success: true,
+      summary: { media: countOf("media"), docs: countOf("docs"), links, starred },
+    });
+  } catch (error) {
+    console.error("Shared summary error:", error);
+    return res.status(500).json({ success: false, message: "Unable to load shared items." });
   }
 }

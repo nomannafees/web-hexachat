@@ -7,6 +7,7 @@ import MessageList from "./MessageList";
 import MessageComposer from "./MessageComposer";
 import ChatModals from "./ChatModals";
 import GroupInfoPanel from "./GroupInfoPanel";
+import ContactInfoPanel from "./ContactInfoPanel";
 import {   ArrowDown } from "lucide-react";
 import ChatSearchPanel from "./ChatSearchPanel";
 import { useChatMessages } from "./useChatMessages";
@@ -17,6 +18,8 @@ import BlockDialog from "./BlockDialog";
 import BlockedBar from "./BlockedBar";
 import DropSendDialog from "./DropSendDialog";
 import useFileDrag from "../../hooks/useFileDrag";
+import ConfirmDialog from "./ConfirmDialog";
+import DisappearingDialog from "./DisappearingDialog";
 const DELETE_FOR_EVERYONE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 function getCurrentUserId() {
@@ -41,6 +44,7 @@ export default function ChatWindow({
   onGroupLeft,
     onBlockChange,
       typingText,
+      onChatCleared
 }) {
   const currentUserId = getCurrentUserId();
   const chatId = chat?.id;
@@ -68,6 +72,10 @@ export default function ChatWindow({
   const infoOpen = infoChatId === chatId;
   const searchOpen = search.chatId === chatId;
   const searchQuery = searchOpen ? search.query : "";
+  const [clearOpen, setClearOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [disappearingOpen, setDisappearingOpen] = useState(false);
+  const [disappearingBusy, setDisappearingBusy] = useState(false);
 
   // Sidebar sync callback
   const notifySidebar = useCallback(
@@ -136,6 +144,16 @@ export default function ChatWindow({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedIds.length]);
+
+    useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const expired = (m) => m.expiresAt && new Date(m.expiresAt).getTime() <= now;
+      setMessages((prev) => (prev.some(expired) ? prev.filter((m) => !expired(m)) : prev));
+    }, 15000);
+
+    return () => clearInterval(timer);
+  }, [setMessages]);
 
   if (!chat) return <EmptyChat />;
 
@@ -248,6 +266,34 @@ export default function ChatWindow({
       showNotice("Star update failed");
     }
   };
+    const handleClearChat = async () => {
+    setIsClearing(true);
+    try {
+      await api.post(`/conversations/${chatId}/clear`);
+      setMessages([]);
+      setSelectedIds([]); // from Part A
+      setClearOpen(false);
+      onChatCleared?.(String(chatId));
+      showNotice("Chat cleared");
+    } catch (err) {
+      showNotice(err.response?.data?.message || "Couldn't clear chat");
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+    const handleSetDisappearing = async (seconds) => {
+    setDisappearingBusy(true);
+    try {
+      await api.patch(`/conversations/${chatId}/disappearing`, { seconds });
+      setDisappearingOpen(false);
+      showNotice(seconds ? "Disappearing messages on" : "Disappearing messages off");
+    } catch (err) {
+      showNotice(err.response?.data?.message || "Couldn't update this setting");
+    } finally {
+      setDisappearingBusy(false);
+    }
+  };
 
     const selectedMessages = messages.filter((m) => selectedIds.includes(m.id));
   const actionable = selectedMessages.filter((m) => !m.deletedForEveryone);
@@ -346,8 +392,10 @@ export default function ChatWindow({
           chat={chat}
           onBack={onBack}
           onStartCall={onStartCall}
-          onOpenInfo={chat.type === "group" ? openInfo : undefined}
+          onOpenDisappearing={() => setDisappearingOpen(true)}
+          onOpenInfo={openInfo}
           onOpenSearch={openSearch}
+          onClearChat={() => setClearOpen(true)}
           searchActive={searchOpen}
           onBlock={() => setBlockDialogOpen(true)}
           typingText={typingText}
@@ -448,6 +496,25 @@ export default function ChatWindow({
           onConfirm={handleBlock}
         />
       )}
+
+            {clearOpen && (
+        <ConfirmDialog
+          title="Clear this chat?"
+          message="All messages will be removed for you only. Other people in this chat keep their copy."
+          confirmLabel="Clear chat"
+          busy={isClearing}
+          onConfirm={handleClearChat}
+          onCancel={() => setClearOpen(false)}
+        />
+      )}
+            {disappearingOpen && (
+        <DisappearingDialog
+          current={chat.disappearingSeconds || 0}
+          busy={disappearingBusy}
+          onSelect={handleSetDisappearing}
+          onClose={() => setDisappearingOpen(false)}
+        />
+      )}
       
       {/* Modals, Lightbox & Overlays */}
       <ChatModals
@@ -533,6 +600,22 @@ export default function ChatWindow({
         onClose={() => setInfoChatId(null)}
         onGroupUpdated={onGroupUpdated}
         onGroupLeft={onGroupLeft}
+      />
+    )}
+        {infoOpen && chat.type === "personal" && (
+      <ContactInfoPanel
+              onJumpToMessage={(id) => {
+          setInfoChatId(null);
+          handleSelectResult(id);
+        }}
+        onClearChat={() => setClearOpen(true)}
+        onOpenDisappearing={() => setDisappearingOpen(true)}
+        key={chat.id}
+        chat={chat}
+        onClose={() => setInfoChatId(null)}
+        onBlock={() => setBlockDialogOpen(true)}
+        onUnblock={handleUnblock}
+        onStartCall={onStartCall}
       />
     )}
     </div>

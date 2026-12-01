@@ -40,6 +40,7 @@ const conversationSchema = new mongoose.Schema(
       ref: "Message",
       default: null,
     },
+        disappearingSeconds: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

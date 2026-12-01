@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Ban, MoreVertical, Phone, Search, ShieldCheck, Video } from "lucide-react";
+import { ArrowLeft, Ban, MoreVertical, Phone, Search, ShieldCheck, Video,Eraser, Timer } from "lucide-react";
 import PresenceStatus from "./PresenceStatus";
 
 const initialsOf = (name = "") =>
@@ -22,6 +22,8 @@ export default function ChatHeader({
   onBlock,
   onUnblock,
     typingText,
+    onClearChat,
+    onOpenDisappearing
 }) {
   // The menu remembers WHICH chat it was opened for, so switching chats closes it
   // without needing an effect.
@@ -175,6 +177,32 @@ export default function ChatHeader({
                 >
                   <Search size={18} className="text-[color:var(--wa-menu-icon)]" />
                   Search
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={menuItem}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onClearChat?.();
+                  }}
+                >
+                  <Eraser size={18} className="text-[color:var(--wa-menu-icon)]" />
+                  Clear chat
+                </button>
+
+                                <button
+                  type="button"
+                  role="menuitem"
+                  className={menuItem}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenDisappearing?.();
+                  }}
+                >
+                  <Timer size={18} className="text-[color:var(--wa-menu-icon)]" />
+                  Disappearing messages
                 </button>
 
 
